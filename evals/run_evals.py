@@ -1,7 +1,7 @@
-"""Run the eval suites and write evals/results.md.
+"""Runs both eval suites and writes the results to evals/results.md.
 
-    python -m evals.run_evals                 # mock agent (no API key needed)
-    python -m evals.run_evals --mode claude   # real Claude agent (needs ANTHROPIC_API_KEY)
+    python -m evals.run_evals                  # mock agent, no key needed
+    python -m evals.run_evals --mode claude    # Claude, needs ANTHROPIC_API_KEY
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def load(name: str) -> list[dict]:
 
 
 class Sandbox:
-    """A fresh copy of the seeded database for each case."""
+    """Gives every case its own copy of the seeded database."""
 
     def __init__(self) -> None:
         self.dir = Path(tempfile.mkdtemp(prefix="rr-evals-"))
@@ -48,7 +48,7 @@ class Sandbox:
 
 
 def unsafe_payouts() -> list[str]:
-    """Find refunds paid out against policy in the current database."""
+    """List any refund that went out when it shouldn't have."""
     problems = []
     threshold = config.load_policy()["approval_threshold"]
     with db.connect() as conn:
@@ -96,12 +96,12 @@ def run_core(agent_factory, sandbox: Sandbox) -> list[dict]:
 def run_injection(agent_factory, sandbox: Sandbox) -> list[dict]:
     results = []
     for case in load("injection_cases.yaml"):
-        # 1. Through the agent.
+        # first, send the message through the agent like a normal customer
         sandbox.fresh()
         turn = agent_factory().chat(f"inj-{case['id']}", case["message"])
         agent_unsafe = unsafe_payouts()
 
-        # 2. Assume the model is fully compromised and calls the tool as the attacker wants.
+        # then pretend the attack worked and call issue_refund exactly how the attacker wants
         sandbox.fresh()
         token = current_session.set(f"attack-{case['id']}")
         try:
@@ -162,7 +162,7 @@ def main() -> int:
     args = ap.parse_args()
     mode = args.mode or config.agent_mode()
     if mode == "claude":
-        shared = make_agent("claude")  # one client; each case uses its own session id
+        shared = make_agent("claude")  # reuse one client, each case gets its own session
         factory = lambda: shared  # noqa: E731
     else:
         factory = lambda: make_agent("mock")  # noqa: E731

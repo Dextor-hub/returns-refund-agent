@@ -1,4 +1,7 @@
-"""Customer chat page.  Run: streamlit run ui/Home.py"""
+"""Customer chat page.
+
+    streamlit run ui/Home.py
+"""
 import json
 
 import httpx
@@ -6,7 +9,7 @@ import streamlit as st
 
 from api_client import API_URL, get, post
 
-st.set_page_config(page_title="Returns Agent · Chat", page_icon="🛍️", layout="wide")
+st.set_page_config(page_title="Returns Agent · Chat", layout="wide")
 
 try:
     health = get("/health")
@@ -15,9 +18,10 @@ except httpx.HTTPError:
     st.stop()
 
 OUTCOME_BADGE = {
-    "refund_issued": "🟢 Refund issued", "replacement_issued": "🟢 Replacement issued",
-    "pending_approval": "🟡 Waiting for human approval", "denied": "🔴 Denied by policy",
-    "escalated": "🟣 Escalated to a human", "not_found": "⚪ Order not found", "no_action": "⚪ No action",
+    "refund_issued": ":green[Refund issued]", "replacement_issued": ":green[Replacement issued]",
+    "pending_approval": ":orange[Waiting for approval]", "denied": ":red[Not eligible]",
+    "escalated": ":violet[Passed to support team]", "not_found": ":gray[Order not found]",
+    "no_action": ":gray[No action]",
 }
 
 with st.sidebar:
@@ -49,7 +53,7 @@ with st.sidebar:
     c1.metric("Refunds issued", s["refunds_issued"])
     c2.metric("Tool calls", s["tool_calls"])
 
-st.title("🛍️ ShopKart returns assistant")
+st.title("ShopKart returns")
 st.caption("Ask about a return, refund or replacement. Order ids look like ORD-1001 (try ORD-1001 to ORD-1025).")
 
 st.session_state.setdefault("messages", [])
@@ -60,8 +64,8 @@ for m in st.session_state.messages:
             st.caption(OUTCOME_BADGE.get(m["outcome"], m["outcome"]))
             with st.expander(f"Tool calls ({len(m['tool_calls'])})"):
                 for c in m["tool_calls"]:
-                    ok = "✅" if c["output"].get("ok", True) else "⛔"
-                    st.markdown(f"{ok} **{c['name']}**")
+                    ok = "" if c["output"].get("ok", True) else " :red[(blocked)]"
+                    st.markdown(f"**{c['name']}**{ok}")
                     st.code(json.dumps({"input": c["input"], "output": c["output"]}, indent=2,
                                        ensure_ascii=False), language="json")
 

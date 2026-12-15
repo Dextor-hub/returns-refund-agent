@@ -1,11 +1,11 @@
-"""Approval queue for refunds above the threshold."""
+"""Refunds waiting for someone to approve them."""
 import streamlit as st
 
 from api_client import get, post
 
-st.set_page_config(page_title="Returns Agent · Approvals", page_icon="✅", layout="wide")
-st.title("✅ Refund approval queue")
-st.caption("Refunds above the approval threshold are held here. Nothing is paid out until a reviewer approves.")
+st.set_page_config(page_title="Returns Agent · Approvals", layout="wide")
+st.title("Approval queue")
+st.caption("Refunds over ₹5,000 wait here. Nothing is paid until someone approves it.")
 
 reviewer = st.sidebar.text_input("Reviewer name", value="ops.reviewer")
 view = st.sidebar.radio("Show", ["pending", "approved", "rejected", "all"])

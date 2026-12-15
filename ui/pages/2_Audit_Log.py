@@ -1,4 +1,4 @@
-"""Audit log of every tool call and human decision."""
+"""Every tool call and approval decision, newest first."""
 import json
 
 import pandas as pd
@@ -6,9 +6,9 @@ import streamlit as st
 
 from api_client import get
 
-st.set_page_config(page_title="Returns Agent · Audit log", page_icon="📜", layout="wide")
-st.title("📜 Audit log")
-st.caption("Every tool call the agent makes and every human approval decision, with inputs, outputs and timing.")
+st.set_page_config(page_title="Returns Agent · Audit log", layout="wide")
+st.title("Audit log")
+st.caption("Everything the agent did and every approval decision, with inputs and outputs.")
 
 c1, c2, c3 = st.columns(3)
 session = c1.text_input("Session id", value=st.session_state.get("session_id", ""))
@@ -22,11 +22,11 @@ if not rows:
     st.stop()
 
 df = pd.DataFrame(rows)
-df["ok"] = df["ok"].map({1: "✅", 0: "⛔"})
+df["ok"] = df["ok"].map({1: "ok", 0: "blocked"})
 st.dataframe(df[["id", "ts", "session_id", "actor", "tool", "ok", "duration_ms", "input_json", "output_json"]],
              use_container_width=True, hide_index=True)
 
-blocked = df[df["ok"] == "⛔"]
+blocked = df[df["ok"] == "blocked"]
 st.metric("Blocked or failed calls", len(blocked))
 
 pick = st.selectbox("Inspect entry", df["id"].tolist())

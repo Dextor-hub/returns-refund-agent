@@ -1,4 +1,4 @@
-"""Paths, settings and the policy file, loaded once."""
+"""Settings, file paths and the policy file."""
 from __future__ import annotations
 
 import os
@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 POLICY_PATH = Path(os.getenv("POLICY_PATH", ROOT / "policy.yaml"))
 DEFAULT_DB_PATH = Path(os.getenv("DB_PATH", ROOT / "data" / "store.db"))
 
-# LLM settings. With no ANTHROPIC_API_KEY the app runs the offline mock agent.
+# Without ANTHROPIC_API_KEY the app falls back to the mock agent.
 MODEL = os.getenv("AGENT_MODEL", "claude-opus-5-5")
 EFFORT = os.getenv("AGENT_EFFORT", "medium")
 USE_FALLBACKS = os.getenv("AGENT_FALLBACKS", "1") == "1"

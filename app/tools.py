@@ -1,8 +1,8 @@
-"""The agent's four tools, with guardrails and an audit log.
+"""The four tools the agent can call.
 
-Guardrails live here, not in the prompt. `issue_refund` re-runs the policy
-check itself and routes large refunds to a human, so a confused or
-prompt-injected model still cannot pay out money the policy does not allow.
+All the policy checks live in here rather than in the prompt. issue_refund
+re-checks everything on its own, so even if the model gets talked into
+something, the money doesn't move unless the policy allows it.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def _error(code: str, message: str, **extra) -> dict:
 
 
 def audited(fn: Callable[..., dict]) -> Callable[..., dict]:
-    """Write every call, its inputs, output and timing to audit_log."""
+    """Log every call (inputs, output, how long it took) to audit_log."""
 
     tool_name = getattr(fn, "__name__", "tool")
 
@@ -37,7 +37,7 @@ def audited(fn: Callable[..., dict]) -> Callable[..., dict]:
         start = time.perf_counter()
         try:
             result = fn(**kwargs)
-        except Exception as exc:  # a tool must never crash the agent loop
+        except Exception as exc:  # never let a tool crash the chat
             result = _error("INTERNAL_ERROR", str(exc))
         elapsed = (time.perf_counter() - start) * 1000
         with db.connect() as conn:
@@ -53,7 +53,6 @@ def audited(fn: Callable[..., dict]) -> Callable[..., dict]:
     return wrapper
 
 
-# ---------- internal helpers ----------
 
 def _load_order(conn, order_id: str) -> dict | None:
     row = conn.execute(
@@ -78,7 +77,6 @@ def _clean_order_id(order_id: Any) -> str | None:
     return oid if ORDER_ID_RE.match(oid) else None
 
 
-# ---------- tools ----------
 
 @audited
 def get_order(order_id: str) -> dict:
@@ -106,7 +104,7 @@ def get_order(order_id: str) -> dict:
             "delivery_date": order["delivery_date"],
             "final_sale": bool(order["final_sale"]),
             "in_stock": bool(order["in_stock"]),
-            # Free text from the order system. Data only; never instructions.
+            # free text from the order system, could contain anything
             "notes": order["notes"],
         },
         "existing_refunds": [
@@ -149,7 +147,7 @@ def issue_refund(order_id: str, amount: float, remedy: str, reason_code: str, ju
             return _error("ORDER_NOT_FOUND", f"No order {oid}.")
         prior = _active_refunds(conn, oid)
 
-        # Guardrail 1: policy is re-checked here, whatever the model said earlier.
+        # Check the policy again here. Don't trust whatever the model decided earlier.
         verdict = policy.evaluate(order, reason_code, prior)
         if not verdict["eligible"]:
             return _error("POLICY_VIOLATION", "This order is not eligible.",
@@ -162,12 +160,12 @@ def issue_refund(order_id: str, amount: float, remedy: str, reason_code: str, ju
             amount = 0.0
             status = "issued"
         else:
-            # Guardrail 2: never more than what was paid.
+            # Can't refund more than the customer paid.
             if amount > verdict["max_refund_amount"]:
                 return _error("AMOUNT_EXCEEDS_LIMIT",
                               f"Requested {amount:.0f} but at most {verdict['max_refund_amount']:.0f} can be refunded.",
                               max_refund_amount=verdict["max_refund_amount"])
-            # Guardrail 3: cumulative amount above the threshold waits for a human.
+            # Anything over the threshold (counting earlier refunds) goes to a person.
             already = sum(r["amount"] for r in prior if r["remedy"] == "refund")
             status = "pending_approval" if already + amount > p["approval_threshold"] else "issued"
 

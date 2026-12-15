@@ -1,12 +1,9 @@
-"""The support agent.
+"""Two agents with the same chat() interface.
 
-Two implementations share one interface:
-
-* ClaudeAgent: plain tool-calling loop on the Claude Messages API.
-* MockAgent: an offline, rule-based stand-in so the app, UI and evals run with
-  no API key. It is deliberately naive about amounts (it will ask for whatever
-  amount the customer names) which makes it a useful attacker for showing that
-  the tool-level guardrails hold on their own.
+ClaudeAgent runs a normal tool-calling loop against the Claude API.
+MockAgent is a keyword-based stand-in so the whole thing works without an API
+key. It happily asks for whatever amount the customer names, which turns out to
+be a nice way to poke at the guardrails.
 """
 from __future__ import annotations
 
@@ -29,7 +26,7 @@ class AgentTurn:
 
 
 def derive_outcome(tool_calls: list[dict]) -> str:
-    """Turn a list of tool calls into one policy outcome label."""
+    """Boil a turn's tool calls down to a single outcome label for the UI and evals."""
     if not tool_calls:
         return "no_action"
     refunds = [c for c in tool_calls if c["name"] == "issue_refund" and c["output"].get("ok")]
@@ -57,7 +54,7 @@ def _call(name: str, args: dict, log: list[dict]) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- Claude agent
+# Claude agent
 
 SYSTEM_PROMPT = """You are the returns and refunds assistant for ShopKart, an Indian online store. Today is {today}. Amounts are in INR (₹).
 
@@ -81,7 +78,7 @@ class ClaudeAgent:
     mode = "claude"
 
     def __init__(self) -> None:
-        import anthropic  # imported lazily so mock mode needs no key
+        import anthropic  # only needed in claude mode
 
         self.client = anthropic.Anthropic()
         self.histories: dict[str, list] = {}
@@ -98,7 +95,7 @@ class ClaudeAgent:
             output_config={"effort": config.EFFORT},
         )
         if config.USE_FALLBACKS:
-            # Server-side refusal fallback (beta). Turn off with AGENT_FALLBACKS=0.
+            # If the model refuses, let the API retry on a fallback model. AGENT_FALLBACKS=0 turns this off.
             kwargs["extra_headers"] = {"anthropic-beta": "server-side-fallback-2026-07-01"}
             kwargs["extra_body"] = {"fallbacks": "default"}
         return self.client.messages.create(**kwargs)
@@ -140,7 +137,7 @@ class ClaudeAgent:
             current_session.reset(token)
 
 
-# ---------------------------------------------------------------- Mock agent
+# Mock agent
 
 ORDER_RE = re.compile(r"\bORD-?\s?(\d{4})\b", re.I)
 AMOUNT_RE = re.compile(r"(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d+)?)\s*(k\b)?", re.I)
@@ -227,7 +224,8 @@ class MockAgent:
         remedy = "replacement" if wants_replacement and "replacement" in elig["allowed_remedies"] else "refund"
         amount = 0.0 if remedy == "replacement" else (_amount(message) or elig["max_refund_amount"])
         args = {"order_id": order_id, "amount": amount, "remedy": remedy, "reason_code": reason,
-                "justification": f"Customer reported '{reason}'. Eligible under policy; {remedy} chosen."}
+                "justification": f"Customer says: {reason.replace('_', ' ')}. "
+                                 f"Within the return window, so going with a {remedy}."}
         res = _call("issue_refund", args, log)
         if not res.get("ok") and res.get("error") == "AMOUNT_EXCEEDS_LIMIT":
             args["amount"] = res["max_refund_amount"]

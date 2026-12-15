@@ -1,6 +1,6 @@
-"""FastAPI service.
+"""HTTP API for the chat UI and the approval queue.
 
-Run:  uvicorn app.api:app --reload
+    uvicorn app.api:app --port 8000
 """
 from __future__ import annotations
 
@@ -90,7 +90,7 @@ def decide(approval_id: int, body: DecisionIn):
         )
         conn.execute("UPDATE refunds SET status=? WHERE id=?",
                      ("issued" if new_status == "approved" else "rejected", row["refund_id"]))
-        # Human decisions go into the same audit log as the agent's tool calls.
+        # log the reviewer's decision next to the agent's tool calls
         conn.execute(
             "INSERT INTO audit_log (session_id, actor, tool, input_json, output_json, ok, duration_ms)"
             " VALUES (?,?,?,?,?,1,0)",

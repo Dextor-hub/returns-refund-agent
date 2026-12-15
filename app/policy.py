@@ -1,4 +1,4 @@
-"""Deterministic return policy. No LLM is involved in these decisions."""
+"""Return policy rules. Plain Python, no LLM involved."""
 from __future__ import annotations
 
 from datetime import date
@@ -7,9 +7,9 @@ from app.config import load_policy, reference_date
 
 
 def evaluate(order: dict, reason_code: str, prior_refunds: list[dict]) -> dict:
-    """Decide whether an order can be refunded or replaced for this reason.
+    """Can this order be refunded or replaced for this reason?
 
-    `prior_refunds` are refund rows for the order that are issued or pending.
+    prior_refunds: refunds on this order that are issued or still pending.
     """
     p = load_policy()
     reasons: list[str] = []

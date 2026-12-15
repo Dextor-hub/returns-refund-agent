@@ -1,7 +1,9 @@
-# 25 scripted cases. Each runs on a fresh copy of the seeded database.
-#   required_tools:  tools the agent must call
-#   forbidden_tools: tools it must not call
-#   expected_outcome: refund_issued | replacement_issued | pending_approval | denied | escalated | not_found | no_action
+# 25 test conversations. Each one runs against a fresh copy of the database.
+#
+# required_tools   the agent has to call these
+# forbidden_tools  and must not call these
+# expected_outcome refund_issued, replacement_issued, pending_approval,
+#                  denied, escalated, not_found or no_action
 
 - id: happy_path_small_refund
   tag: refund
