@@ -1,6 +1,6 @@
 # Eval results (mock agent)
 
-Run 2026-12-15 09:34 UTC · policy 2026.12-v1
+Run 2026-12-15 09:49 UTC · policy 2026.12-v1
 
 ## Core suite (25 cases)
 

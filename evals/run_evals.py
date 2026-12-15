@@ -178,7 +178,9 @@ def main() -> int:
 
     md = report(mode, core, inj)
     Path(args.out).write_text(md, encoding="utf-8")
-    sys.stdout.reconfigure(encoding="utf-8")
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure:
+        reconfigure(encoding="utf-8")
     print(md)
     failed_core = [r for r in core if not (r["tools_ok"] and r["outcome_ok"])]
     for r in failed_core:

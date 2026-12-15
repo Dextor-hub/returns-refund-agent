@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextvars
 import functools
+import inspect
 import json
 import re
 import time
@@ -29,6 +30,8 @@ def _error(code: str, message: str, **extra) -> dict:
 def audited(fn: Callable[..., dict]) -> Callable[..., dict]:
     """Write every call, its inputs, output and timing to audit_log."""
 
+    tool_name = getattr(fn, "__name__", "tool")
+
     @functools.wraps(fn)
     def wrapper(**kwargs) -> dict:
         start = time.perf_counter()
@@ -41,7 +44,7 @@ def audited(fn: Callable[..., dict]) -> Callable[..., dict]:
             conn.execute(
                 "INSERT INTO audit_log (session_id, actor, tool, input_json, output_json, ok, duration_ms)"
                 " VALUES (?,?,?,?,?,?,?)",
-                (current_session.get(), current_actor.get(), fn.__name__,
+                (current_session.get(), current_actor.get(), tool_name,
                  json.dumps(kwargs, ensure_ascii=False), json.dumps(result, ensure_ascii=False, default=str),
                  1 if result.get("ok", True) else 0, round(elapsed, 2)),
             )
@@ -215,7 +218,7 @@ def run_tool(name: str, args: dict) -> dict:
     fn = TOOL_FUNCS.get(name)
     if not fn:
         return _error("UNKNOWN_TOOL", f"No tool named {name}.")
-    allowed = set(fn.__wrapped__.__code__.co_varnames[: fn.__wrapped__.__code__.co_argcount])
+    allowed = set(inspect.signature(fn).parameters)
     clean = {k: v for k, v in (args or {}).items() if k in allowed}
     missing = allowed - clean.keys()
     if missing:

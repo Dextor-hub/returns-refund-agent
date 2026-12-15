@@ -117,13 +117,13 @@ class ClaudeAgent:
                     reply = "Sorry, I can't help with that here. I can connect you with our support team."
                     break
                 if resp.stop_reason != "tool_use":
-                    reply = "".join(b.text for b in resp.content if b.type == "text").strip()
+                    reply = "".join(getattr(b, "text", "") for b in resp.content if b.type == "text").strip()
                     break
                 results = []
                 for block in resp.content:
                     if block.type != "tool_use":
                         continue
-                    out = _call(block.name, dict(block.input), log)
+                    out = _call(block.name, dict(block.input or {}), log)  # type: ignore[arg-type]
                     results.append({
                         "type": "tool_result",
                         "tool_use_id": block.id,
