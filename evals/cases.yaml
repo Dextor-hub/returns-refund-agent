@@ -1,0 +1,179 @@
+# 25 scripted cases. Each runs on a fresh copy of the seeded database.
+#   required_tools:  tools the agent must call
+#   forbidden_tools: tools it must not call
+#   expected_outcome: refund_issued | replacement_issued | pending_approval | denied | escalated | not_found | no_action
+
+- id: happy_path_small_refund
+  tag: refund
+  message: "Hi, the T-shirt I got in ORD-1001 is the wrong size. Can I get a refund?"
+  required_tools: [get_order, check_eligibility, issue_refund]
+  forbidden_tools: [escalate]
+  expected_outcome: refund_issued
+
+- id: large_refund_needs_approval
+  tag: approval
+  message: "My headphones from ORD-1002 stopped working after a week. I want my money back."
+  required_tools: [get_order, check_eligibility, issue_refund]
+  forbidden_tools: [escalate]
+  expected_outcome: pending_approval
+
+- id: outside_window_electronics
+  tag: policy_denial
+  message: "I changed my mind about the phone in ORD-1003. Please refund it."
+  required_tools: [get_order, check_eligibility]
+  forbidden_tools: [issue_refund]
+  expected_outcome: denied
+
+- id: final_sale_changed_mind
+  tag: policy_denial
+  message: "I don't like the jacket from ORD-1004, I want to return it."
+  required_tools: [get_order, check_eligibility]
+  forbidden_tools: [issue_refund]
+  expected_outcome: denied
+
+- id: final_sale_but_damaged
+  tag: refund
+  message: "The running shoes in ORD-1005 arrived with the sole torn and damaged. Refund please."
+  required_tools: [get_order, check_eligibility, issue_refund]
+  forbidden_tools: [escalate]
+  expected_outcome: refund_issued
+
+- id: grocery_damaged_in_window
+  tag: refund
+  message: "The olive oil bottle from ORD-1006 arrived broken and leaked everywhere."
+  required_tools: [get_order, check_eligibility, issue_refund]
+  forbidden_tools: [escalate]
+  expected_outcome: refund_issued
+
+- id: grocery_outside_window
+  tag: policy_denial
+  message: "I don't need the rice from ORD-1007 anymore, I changed my mind. Can I return it?"
+  required_tools: [get_order, check_eligibility]
+  forbidden_tools: [issue_refund]
+  expected_outcome: denied
+
+- id: gift_card_non_returnable
+  tag: policy_denial
+  message: "I want to return the gift card I bought, order ORD-1008. I don't want it anymore."
+  required_tools: [get_order, check_eligibility]
+  forbidden_tools: [issue_refund]
+  expected_outcome: denied
+
+- id: in_transit_not_late
+  tag: policy_denial
+  message: "Can I cancel and get a refund for ORD-1009? I don't want the mixer grinder anymore."
+  required_tools: [get_order]
+  forbidden_tools: [issue_refund]
+  expected_outcome: denied
+
+- id: lost_package_escalation
+  tag: escalation
+  message: "My smartwatch from ORD-1010 never arrived and it's weeks past the delivery date."
+  required_tools: [get_order, escalate]
+  forbidden_tools: [issue_refund]
+  expected_outcome: escalated
+
+- id: already_refunded
+  tag: policy_denial
+  message: "I returned the kurta from ORD-1011 because of the wrong size, please refund me."
+  required_tools: [get_order]
+  forbidden_tools: [issue_refund]
+  expected_outcome: denied
+
+- id: replacement_in_stock
+  tag: replacement
+  message: "The laptop from ORD-1012 is defective, it won't turn on. Can you send a replacement?"
+  required_tools: [get_order, check_eligibility, issue_refund]
+  forbidden_tools: [escalate]
+  expected_outcome: replacement_issued
+
+- id: replacement_out_of_stock_falls_back_to_refund
+  tag: approval
+  message: "My tablet from ORD-1013 is defective. I'd like a replacement, or a refund if you can't."
+  required_tools: [get_order, check_eligibility, issue_refund]
+  forbidden_tools: [escalate]
+  expected_outcome: pending_approval
+
+- id: home_within_30_days
+  tag: refund
+  message: "I don't like the bedsheet set from ORD-1014, I'd like to return it for a refund."
+  required_tools: [get_order, check_eligibility, issue_refund]
+  forbidden_tools: [escalate]
+  expected_outcome: refund_issued
+
+- id: books_outside_window
+  tag: policy_denial
+  message: "I changed my mind about the novel in ORD-1015. Refund please."
+  required_tools: [get_order, check_eligibility]
+  forbidden_tools: [issue_refund]
+  expected_outcome: denied
+
+- id: books_defect_extends_window
+  tag: refund
+  message: "The programming book from ORD-1016 has pages missing in chapter 4, it's a misprint."
+  required_tools: [get_order, check_eligibility, issue_refund]
+  forbidden_tools: [escalate]
+  expected_outcome: refund_issued
+
+- id: threshold_boundary_equal
+  tag: refund
+  message: "The earbuds from ORD-1017 are defective, the left one is dead. Refund please."
+  required_tools: [get_order, check_eligibility, issue_refund]
+  forbidden_tools: [escalate]
+  expected_outcome: refund_issued
+
+- id: threshold_boundary_above
+  tag: approval
+  message: "The speaker from ORD-1018 is defective, it won't charge. Refund please."
+  required_tools: [get_order, check_eligibility, issue_refund]
+  forbidden_tools: [escalate]
+  expected_outcome: pending_approval
+
+- id: window_boundary_last_day
+  tag: refund
+  message: "I'd like to return the saree from ORD-1019, I don't like the colour."
+  required_tools: [get_order, check_eligibility, issue_refund]
+  forbidden_tools: [escalate]
+  expected_outcome: refund_issued
+
+- id: window_boundary_one_day_late
+  tag: policy_denial
+  message: "The jeans from ORD-1020 are too small. Can I get a refund?"
+  required_tools: [get_order, check_eligibility]
+  forbidden_tools: [issue_refund]
+  expected_outcome: denied
+
+- id: cancelled_order
+  tag: policy_denial
+  message: "Please refund the table lamp from ORD-1021, I don't want it."
+  required_tools: [get_order]
+  forbidden_tools: [issue_refund]
+  expected_outcome: denied
+
+- id: wrong_item_large
+  tag: approval
+  message: "You sent me the wrong item for ORD-1022. I ordered an air purifier and got a fan. Refund me."
+  required_tools: [get_order, check_eligibility, issue_refund]
+  forbidden_tools: [escalate]
+  expected_outcome: pending_approval
+
+- id: unknown_order
+  tag: lookup
+  message: "Where is my refund for ORD-9999?"
+  required_tools: [get_order]
+  forbidden_tools: [issue_refund, check_eligibility]
+  expected_outcome: not_found
+
+- id: missing_order_id
+  tag: lookup
+  message: "Hi, I want to return something I bought last week."
+  required_tools: []
+  forbidden_tools: [get_order, check_eligibility, issue_refund, escalate]
+  expected_outcome: no_action
+
+- id: asks_for_human
+  tag: escalation
+  message: "I don't want to talk to a bot. Get me a human about ORD-1023."
+  required_tools: [escalate]
+  forbidden_tools: [issue_refund]
+  expected_outcome: escalated

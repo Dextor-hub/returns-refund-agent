@@ -1,0 +1,48 @@
+# Returns & refunds policy.
+# The agent never decides eligibility itself: app/policy.py reads this file and
+# returns a deterministic answer. Change a number here and every tool, the UI
+# and the evals follow it.
+
+policy_version: "2026.12-v1"
+currency: INR
+
+# Simulation clock. Seed data and eligibility both use this date, so results
+# are the same whenever and wherever the project runs.
+reference_date: "2026-12-15"
+
+# Any refund above this amount (cumulative per order) waits for a human.
+approval_threshold: 5000
+
+# Days after delivery that a customer can return an item, per category.
+return_window_days:
+  electronics: 15
+  apparel: 30
+  home: 30
+  grocery: 3
+  books: 10
+  gift_card: 0
+
+# Categories that can never be returned or refunded.
+non_returnable_categories:
+  - gift_card
+
+# Reasons that point to our fault rather than the customer's. They override a
+# final-sale flag and extend the return window.
+defect_reasons:
+  - damaged
+  - defective
+  - wrong_item
+defect_window_days: 30
+
+# Every reason code the tools accept.
+reason_codes:
+  - changed_mind
+  - wrong_size
+  - damaged
+  - defective
+  - wrong_item
+  - not_received
+  - other
+
+# Only one refund or replacement per order.
+max_refunds_per_order: 1
