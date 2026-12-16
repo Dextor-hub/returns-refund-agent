@@ -182,7 +182,7 @@ tests/                  unit tests
 - **A fixed "today".** The policy uses a fixed date (`reference_date` in `policy.yaml`), so a test that passes today still passes next month.
 - **The mock agent is a bit gullible on purpose.** If you name an amount, it asks for that amount. That makes it a handy attacker for testing the guardrails.
 
-## What I'd add next
+## Future plans
 
 - Checking the customer's claim. Right now "it arrived damaged" is taken at face value. A real system would ask for a photo or check courier data.
 - Limits per customer, so one account can't rack up dozens of small refunds.
